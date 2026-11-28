@@ -1,3 +1,590 @@
-<!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>WeatherBot Global</title></head>
-<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2878d0">
+
+  <title>WeatherWise | Your Weather Companion</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="main.css">
+</head>
+
+<body>
+
+  <div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+      <a class="brand" href="#home">
+        <span class="brand-icon">☀</span>
+        <span>Weather<span class="brand-light">Wise</span></span>
+      </a>
+
+      <p class="nav-label">WORKSPACE</p>
+
+      <nav class="nav-links">
+
+        <a class="nav-link active" href="#home">
+          ⌂ <span>Overview</span>
+        </a>
+
+        <a class="nav-link" href="#map">
+          ⌖ <span>Weather map</span>
+        </a>
+
+        <a class="nav-link" href="#forecast">
+          ▦ <span>Forecast</span>
+        </a>
+
+        <a class="nav-link" href="#details">
+          ☼ <span>Weather details</span>
+        </a>
+
+        <a class="nav-link" href="#assistant">
+          ✦ <span>AI assistant</span>
+        </a>
+
+        <a class="nav-link" href="#chat">
+          ▤ <span>Chat</span>
+        </a>
+
+        <a class="nav-link" href="#alerts">
+          ♧ <span>Alerts & cities</span>
+        </a>
+
+        <a class="nav-link" href="#lifestyle">
+          ♡ <span>News & lifestyle</span>
+        </a>
+
+      </nav>
+
+      <div class="sidebar-bottom">
+
+        <a class="nav-link" href="#account">
+          ⚙ <span>Account & settings</span>
+        </a>
+
+        <div class="mini-profile">
+          <div class="avatar">W</div>
+
+          <div>
+            <strong>WeatherWise</strong>
+            <small>Guest account</small>
+          </div>
+        </div>
+
+      </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- HEADER -->
+      <header class="topbar">
+
+        <div>
+          <p class="eyebrow">YOUR PERSONAL WEATHER COMPANION</p>
+          <h1>Good day! <span>☀️</span></h1>
+        </div>
+
+        <div class="top-actions">
+
+          <label class="search-box">
+            ⌕
+
+            <input
+              id="citySearch"
+              type="search"
+              placeholder="Search a city..."
+              aria-label="Search a city"
+            >
+
+            <button id="searchBtn">Search</button>
+          </label>
+
+          <button
+            class="icon-btn"
+            id="themeBtn"
+            title="Toggle dark mode"
+            aria-label="Toggle dark mode"
+          >
+            ◐
+          </button>
+
+        </div>
+
+      </header>
+
+      <!-- HOME DASHBOARD -->
+      <section id="home" class="section">
+
+        <div class="hero-card">
+
+          <div class="hero-copy">
+
+            <p class="eyebrow light">CURRENT WEATHER</p>
+
+            <h2 id="cityName">Yaoundé, Cameroon</h2>
+
+            <p id="todayDate" class="hero-date">
+              Your local weather
+            </p>
+
+            <div class="temperature-line">
+
+              <span id="currentTemp">--°</span>
+
+              <span id="weatherEmoji" class="weather-emoji">
+                🌤️
+              </span>
+
+            </div>
+
+            <h3 id="weatherDescription">
+              Getting your weather...
+            </h3>
+
+            <p class="feels">
+              Feels like <strong id="feelsLike">--°</strong>
+            </p>
+
+          </div>
+
+          <div class="hero-side">
+
+            <div class="sun-art">☀️</div>
+
+            <p>Have a wonderful day!</p>
+
+            <small>Weather updates powered by Open-Meteo</small>
+
+          </div>
+
+        </div>
+
+        <!-- WEATHER STATISTICS -->
+        <div class="stats-grid">
+
+          <article class="stat-card">
+            <span class="stat-icon">💧</span>
+            <p>Humidity</p>
+            <strong id="humidity">--%</strong>
+            <small>Air moisture</small>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-icon">💨</span>
+            <p>Wind speed</p>
+            <strong id="wind">-- km/h</strong>
+            <small>Current wind</small>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-icon">🌡️</span>
+            <p>Pressure</p>
+            <strong id="pressure">-- hPa</strong>
+            <small>Atmospheric pressure</small>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-icon">☀️</span>
+            <p>UV index</p>
+            <strong id="uv">--</strong>
+            <small>Daily maximum</small>
+          </article>
+
+        </div>
+
+      </section>
+
+      <!-- WEATHER MAP -->
+      <section id="map" class="section">
+
+        <div class="section-heading">
+
+          <div>
+            <p class="eyebrow">EXPLORE</p>
+            <h2>Weather map</h2>
+          </div>
+
+          <span class="soft-pill">Illustrative map</span>
+
+        </div>
+
+        <div class="map-panel">
+
+          <div class="map-grid"></div>
+
+          <div class="map-pin pin-one">
+            ☀️
+            <small>Yaoundé</small>
+          </div>
+
+          <div class="map-pin pin-two">
+            🌧️
+            <small>Douala</small>
+          </div>
+
+          <div class="map-pin pin-three">
+            ⛅
+            <small>Bamenda</small>
+          </div>
+
+          <div class="map-caption">
+            <strong>Explore weather around you</strong>
+            <p>This sample map is decorative and does not show live radar data.</p>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- FORECAST -->
+      <section id="forecast" class="section">
+
+        <div class="section-heading">
+
+          <div>
+            <p class="eyebrow">PLAN AHEAD</p>
+            <h2>5-day forecast</h2>
+          </div>
+
+          <span class="soft-pill">Next few days</span>
+
+        </div>
+
+        <div id="forecastList" class="forecast-grid">
+
+          <div class="loading-card">
+            Loading forecast...
+          </div>
+
+        </div>
+
+        <h3 class="subheading">Hourly forecast</h3>
+
+        <div id="hourlyList" class="hourly-list">
+
+          <div class="loading-card">
+            Loading hourly forecast...
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- WEATHER DETAILS -->
+      <section id="details" class="section">
+
+        <div class="section-heading">
+
+          <div>
+            <p class="eyebrow">MORE INFORMATION</p>
+            <h2>Weather details</h2>
+          </div>
+
+        </div>
+
+        <div class="details-grid">
+
+          <article class="detail-card">
+            <span>🌅 Sunrise</span>
+            <strong id="sunrise">--:--</strong>
+          </article>
+
+          <article class="detail-card">
+            <span>🌇 Sunset</span>
+            <strong id="sunset">--:--</strong>
+          </article>
+
+          <article class="detail-card">
+            <span>🌧️ Rain chance</span>
+            <strong id="rainChance">--%</strong>
+          </article>
+
+          <article class="detail-card">
+            <span>🌡️ Temperature range</span>
+            <strong id="tempRange">--° / --°</strong>
+          </article>
+
+        </div>
+
+        <div class="note-card">
+
+          <strong>Weather tip</strong>
+
+          <p id="weatherTip">
+            Check the forecast before planning outdoor activities.
+          </p>
+
+        </div>
+
+      </section>
+
+      <!-- WEATHER ASSISTANT -->
+      <section id="assistant" class="section">
+
+        <div class="section-heading">
+
+          <div>
+            <p class="eyebrow">SMART HELP</p>
+            <h2>Weather assistant</h2>
+          </div>
+
+          <span class="soft-pill">Demo assistant</span>
+
+        </div>
+
+        <div class="assistant-card">
+
+          <div class="assistant-avatar">☁️</div>
+
+          <div>
+
+            <h3>Hi! I'm your weather helper.</h3>
+
+            <p>
+              Ask me for simple weather tips, or try one of the suggestions below.
+            </p>
+
+            <div class="suggestions">
+
+              <button class="suggestion">
+                What should I wear today?
+              </button>
+
+              <button class="suggestion">
+                Is it a good day to go outside?
+              </button>
+
+              <button class="suggestion">
+                Explain humidity
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- CHAT -->
+      <section id="chat" class="section">
+
+        <div class="section-heading">
+
+          <div>
+            <p class="eyebrow">CONVERSATION</p>
+            <h2>Chat</h2>
+          </div>
+
+        </div>
+
+        <div class="chat-card">
+
+          <div id="chatMessages" class="chat-messages">
+
+            <div class="message bot-message">
+              Hello! I can share general weather tips. What would you like to know?
+            </div>
+
+          </div>
+
+          <form id="chatForm" class="chat-form">
+
+            <input
+              id="chatInput"
+              placeholder="Write a message..."
+              autocomplete="off"
+              aria-label="Write a message"
+            >
+
+            <button type="submit">Send</button>
+
+          </form>
+
+          <small class="muted">
+            This is a simple demo chat, not a connected AI service.
+          </small>
+
+        </div>
+
+      </section>
+
+      <!-- ALERTS AND CITIES -->
+      <section id="alerts" class="section">
+
+        <div class="section-heading">
+
+          <div>
+            <p class="eyebrow">STAY PREPARED</p>
+            <h2>Alerts & saved cities</h2>
+          </div>
+
+        </div>
+
+        <div class="two-column">
+
+          <article class="content-card">
+
+            <h3>Weather alerts</h3>
+
+            <p class="muted">
+              No official severe-weather alerts are connected in this demo.
+            </p>
+
+            <div class="alert-row">
+              🔔
+              <span>
+                Check local weather guidance when conditions change.
+              </span>
+            </div>
+
+          </article>
+
+          <article class="content-card">
+
+            <h3>Quick city search</h3>
+
+            <p class="muted">
+              Search for a city in the box at the top to view its weather.
+            </p>
+
+            <div class="city-chip">📍 Yaoundé</div>
+            <div class="city-chip">📍 Douala</div>
+            <div class="city-chip">📍 Bafoussam</div>
+
+          </article>
+
+        </div>
+
+      </section>
+
+      <!-- NEWS AND LIFESTYLE -->
+      <section id="lifestyle" class="section">
+
+        <div class="section-heading">
+
+          <div>
+            <p class="eyebrow">EVERYDAY IDEAS</p>
+            <h2>News & lifestyle</h2>
+          </div>
+
+        </div>
+
+        <div class="lifestyle-grid">
+
+          <article class="content-card">
+
+            <div class="article-icon">🌱</div>
+
+            <h3>Weather and your day</h3>
+
+            <p>
+              Use the forecast to plan journeys, outdoor activities and time to relax.
+            </p>
+
+          </article>
+
+          <article class="content-card">
+
+            <div class="article-icon">☂️</div>
+
+            <h3>Rainy-day reminder</h3>
+
+            <p>
+              If rain is expected, consider carrying an umbrella and allowing extra travel time.
+            </p>
+
+          </article>
+
+          <article class="content-card">
+
+            <div class="article-icon">💧</div>
+
+            <h3>Stay comfortable</h3>
+
+            <p>
+              Drink water regularly and take breaks when the weather feels hot.
+            </p>
+
+          </article>
+
+        </div>
+
+      </section>
+
+      <!-- ACCOUNT AND SETTINGS -->
+      <section id="account" class="section">
+
+        <div class="section-heading">
+
+          <div>
+            <p class="eyebrow">YOUR SPACE</p>
+            <h2>Account & settings</h2>
+          </div>
+
+        </div>
+
+        <div class="content-card account-card">
+
+          <div class="avatar large">W</div>
+
+          <div>
+
+            <h3>Guest profile</h3>
+
+            <p class="muted">
+              You are using WeatherWise without signing in.
+            </p>
+
+            <label class="setting-row">
+
+              Temperature unit
+
+              <select id="unitSelect">
+                <option value="c">Celsius (°C)</option>
+                <option value="f">Fahrenheit (°F)</option>
+              </select>
+
+            </label>
+
+            <label class="setting-row">
+
+              Appearance
+
+              <button id="themeBtn2" class="outline-btn">
+                Switch light / dark mode
+              </button>
+
+            </label>
+
+          </div>
+
+        </div>
+
+        <p class="footer-note">
+          WeatherWise • Made for exploring the weather 🌤️
+        </p>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- JAVASCRIPT FILE -->
+  <script src="main.js"></script>
+
+</body>
+</html>
