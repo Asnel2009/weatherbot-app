@@ -1,22 +1,14 @@
-# WeatherBot Global-My worldwide weather application
+# WeatherBot Global
+React + Vite weather app starter with city search using Open-Meteo.
 
-A starter weather web app built with React and Vite. It includes city search and live current weather using the public Open-Meteo APIs.
+## GitHub upload
+Extract this ZIP, open the `weatherbot-global` folder, and upload its CONTENTS to the ROOT of your GitHub repository. The root must show `package.json`, `index.html`, and the `src` folder.
 
-## Run it on your computer
-1. Install Node.js (LTS) from https://nodejs.org/
-2. Extract this ZIP folder.
-3. Open a terminal inside the extracted `weatherbot-global` folder.
-4. Run `npm install`
-5. Run `npm run dev`
-6. Open the local address shown in the terminal.
+## Cloudflare Pages settings
+Framework preset: Vite
+Build command: `npm run build`
+Build output directory: `dist`
+Root directory: leave blank
 
-## Publish with Cloudflare Pages
-1. Push the extracted project files (not just the ZIP) to a GitHub repository.
-2. In Cloudflare, open Workers & Pages and choose Create application > Pages > Connect to Git.
-3. Select your GitHub repository.
-4. Set build command to `npm run build`.
-5. Set build output directory to `dist`.
-6. Deploy.
-
-## Important
-This is a starter version, not the complete social app. It currently has working city weather search. Community messaging, account registration, voice messaging, push notifications, and live radar are not implemented yet. Add authentication, privacy protections, moderation, and backend services before collecting user information.
+## Note
+This starter has working city weather search and a visual navigation preview. Community accounts, private messaging, voice messages, push notifications and live radar are not implemented yet.
