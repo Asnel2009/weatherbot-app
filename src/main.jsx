@@ -1,358 +1,115 @@
 
 const $ = (id) => document.getElementById(id);
-
-let currentCity = "Yaounde";
-let currentUnit = "celsius";
-let currentWeather = null;
-
-const weatherDescriptions = {
-  0: ["Clear sky", "☀️"],
-  1: ["Mainly clear", "🌤️"],
-  2: ["Partly cloudy", "⛅"],
-  3: ["Overcast", "☁️"],
-  45: ["Foggy", "🌫️"],
-  48: ["Foggy", "🌫️"],
-  51: ["Light drizzle", "🌦️"],
-  53: ["Drizzle", "🌦️"],
-  55: ["Heavy drizzle", "🌧️"],
-  61: ["Light rain", "🌦️"],
-  63: ["Rain", "🌧️"],
-  65: ["Heavy rain", "🌧️"],
-  71: ["Light snow", "🌨️"],
-  80: ["Rain showers", "🌦️"],
-  81: ["Rain showers", "🌧️"],
-  82: ["Heavy showers", "⛈️"],
-  95: ["Thunderstorm", "⛈️"]
+const IMAGE_SECTIONS = {
+  home: "https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1600&q=90",
+  explore: "https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=1600&q=90",
+  assistant: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1600&q=90",
+  alerts: "https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=1600&q=90",
+  account: "https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=1600&q=90"
 };
+const screens = [...document.querySelectorAll(".screen")];
+const navItems = [...document.querySelectorAll(".nav-item")];
+let weather = null, chart = null, unit = "c";
+const codeMap = {0:["Clear sky","☀️"],1:["Mainly clear","🌤️"],2:["Partly cloudy","⛅"],3:["Overcast","☁️"],45:["Foggy","🌫️"],48:["Rime fog","🌫️"],51:["Light drizzle","🌦️"],53:["Drizzle","🌦️"],55:["Heavy drizzle","🌧️"],61:["Light rain","🌧️"],63:["Rain","🌧️"],65:["Heavy rain","🌧️"],71:["Light snow","🌨️"],73:["Snow","🌨️"],75:["Heavy snow","❄️"],80:["Rain showers","🌦️"],81:["Rain showers","🌧️"],82:["Heavy showers","⛈️"],95:["Thunderstorm","⛈️"]};
 
-function weatherInfo(code) {
-  return weatherDescriptions[code] || ["Changing conditions", "🌤️"];
+function showScreen(id, updateHash=true) {
+  const target = $(id);
+  if (!target) return;
+  target.scrollIntoView({behavior: document.body.classList.contains("reduce-motion") ? "auto" : "smooth"});
+  navItems.forEach(a => a.classList.toggle("selected", a.dataset.target === id));
+  if (updateHash) history.replaceState(null, "", `#${id}`);
 }
-
-function displayTemperature(value) {
-  if (value === undefined || value === null) return "--";
-
-  const temp = currentUnit === "fahrenheit"
-    ? (value * 9 / 5) + 32
-    : value;
-
-  return `${Math.round(temp)}°${currentUnit === "fahrenheit" ? "F" : "C"}`;
-}
-
-function displayTime(value) {
-  if (!value) return "--";
-
-  return new Date(value).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit"
+navItems.forEach(a => a.addEventListener("click", e => {e.preventDefault();showScreen(a.dataset.target);}));
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting && entry.intersectionRatio > .55) {
+      navItems.forEach(a => a.classList.toggle("selected", a.dataset.target === entry.target.id));
+      history.replaceState(null, "", `#${entry.target.id}`);
+    }
   });
-}
+}, {root:$("feed"),threshold:[.55,.75]});
+screens.forEach(s => observer.observe(s));
+if (location.hash && $(location.hash.slice(1))) setTimeout(()=>showScreen(location.hash.slice(1),false),80);
 
-async function loadWeather(city) {
-  const cityName = city.trim();
-  if (!cityName) return;
-
-  $("cityName").textContent = "Searching...";
-
-  try {
-    const geoResponse = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`
-    );
-
-    if (!geoResponse.ok) throw new Error("Could not search for that city.");
-
-    const geoData = await geoResponse.json();
-
-    if (!geoData.results || geoData.results.length === 0) {
-      throw new Error("City not found. Try another city name.");
-    }
-
-    const place = geoData.results[0];
-    currentCity = place.name;
-
-    const locationText = [place.name, place.country]
-      .filter(Boolean)
-      .join(", ");
-
-    const forecastResponse = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=auto&forecast_days=5`
-    );
-
-    if (!forecastResponse.ok) {
-      throw new Error("Weather data is unavailable.");
-    }
-
-    const data = await forecastResponse.json();
-    currentWeather = data;
-
-    $("cityName").textContent = locationText;
-    renderWeather(data);
-
-  } catch (error) {
-    $("cityName").textContent = "Weather unavailable";
-    alert(error.message);
-  }
-}
-
-function renderWeather(data) {
-  const current = data.current;
-  const daily = data.daily;
-  const [description, icon] = weatherInfo(current.weather_code);
-
-  $("temperature").textContent =
-    displayTemperature(current.temperature_2m);
-
-  $("weatherIcon").textContent = icon;
-  $("weatherDescription").textContent = description;
-
-  $("feelsLike").textContent =
-    displayTemperature(current.apparent_temperature);
-
+function displayTemp(value) { return `${Math.round(unit === "f" ? value*9/5+32 : value)}°`; }
+function weatherDescription(code) { return codeMap[code] || ["Variable conditions","🌤️"]; }
+function renderWeather(data, place) {
+  weather = data;
+  const current = data.current, daily = data.daily;
+  const [condition, icon] = weatherDescription(current.weather_code);
+  $("home-temp").textContent = displayTemp(current.temperature_2m);
+  $("home-condition").textContent = condition;
+  $("home-icon").textContent = icon;
+  $("home-place").textContent = `📍 ${place}`;
+  $("feels").textContent = displayTemp(current.apparent_temperature);
   $("humidity").textContent = `${current.relative_humidity_2m}%`;
   $("wind").textContent = `${Math.round(current.wind_speed_10m)} km/h`;
-
-  $("sunrise").textContent = displayTime(daily.sunrise[0]);
-  $("sunset").textContent = displayTime(daily.sunset[0]);
-
-  const rain = daily.precipitation_probability_max?.[0] ?? 0;
-  $("rainChance").textContent = `${rain}%`;
-
-  $("tempRange").textContent =
-    `${displayTemperature(daily.temperature_2m_min[0])} / ${displayTemperature(daily.temperature_2m_max[0])}`;
-
-  $("detailHumidity").textContent = `${current.relative_humidity_2m}%`;
-  $("detailWind").textContent = `${Math.round(current.wind_speed_10m)} km/h`;
-  $("detailFeels").textContent = displayTemperature(current.apparent_temperature);
-  $("detailRain").textContent = `${rain}%`;
-  $("detailSunrise").textContent = displayTime(daily.sunrise[0]);
-  $("detailSunset").textContent = displayTime(daily.sunset[0]);
-
-  renderForecast(data);
-  renderHourly(data);
+  $("rain").textContent = `${Math.round(daily.precipitation_probability_max?.[0] ?? 0)}%`;
+  $("saved-place").textContent = place;
+  const max = daily.temperature_2m_max || [], min = daily.temperature_2m_min || [];
+  $("forecast-list").innerHTML = daily.time.slice(0,5).map((day,i)=>{
+    const d = new Date(`${day}T12:00:00`);
+    const label = i===0 ? "Today" : d.toLocaleDateString(undefined,{weekday:"short"});
+    const [desc,emoji] = weatherDescription(daily.weather_code[i]);
+    return `<div class="forecast-row"><span class="day">${label}</span><span class="forecast-icon" title="${desc}">${emoji}</span><span class="range">${displayTemp(max[i])} / ${displayTemp(min[i])}</span></div>`;
+  }).join("");
+  const rainy = (daily.precipitation_probability_max?.[0] || 0) >= 45;
+  $("weather-tip").textContent = rainy ? "Rain may be around today. Consider carrying an umbrella if you are heading out." : "Conditions look relatively settled. Check the forecast again before longer trips.";
+  $("alert-title").textContent = rainy ? "Rain may be possible" : `${condition} today`;
+  $("alert-copy").textContent = rainy ? `The forecast shows up to ${Math.round(daily.precipitation_probability_max[0])}% precipitation probability today.` : "No high rain probability is showing in today's forecast. Conditions can still change.";
+  drawChart(daily);
 }
-
-function renderForecast(data) {
-  const daily = data.daily;
-
-  const mini = $("miniForecast");
-  const full = $("fullForecast");
-
-  mini.innerHTML = "";
-  full.innerHTML = "";
-
-  daily.time.forEach((date, index) => {
-    const day = new Date(date + "T12:00:00").toLocaleDateString("en", {
-      weekday: "short"
-    });
-
-    const [description, icon] = weatherInfo(daily.weather_code[index]);
-
-    const max = displayTemperature(daily.temperature_2m_max[index]);
-    const min = displayTemperature(daily.temperature_2m_min[index]);
-
-    const miniItem = document.createElement("div");
-    miniItem.innerHTML = `
-      <b>${day}</b>
-      <span>${icon}</span>
-      <strong>${max}/${min}</strong>
-    `;
-    mini.appendChild(miniItem);
-
-    const fullItem = document.createElement("div");
-    fullItem.className = "forecast-row";
-    fullItem.innerHTML = `
-      <span>${day} · ${date}</span>
-      <span>${icon} ${description}</span>
-      <strong>${max} / ${min}</strong>
-    `;
-    full.appendChild(fullItem);
-  });
+function drawChart(daily) {
+  if (!window.Chart) return;
+  const labels = daily.time.slice(0,5).map((d,i)=>i===0?"Today":new Date(`${d}T12:00:00`).toLocaleDateString(undefined,{weekday:"short"}));
+  const ctx = $("weatherChart").getContext("2d");
+  if (chart) chart.destroy();
+  chart = new Chart(ctx,{type:"line",data:{labels,datasets:[{label:"High",data:daily.temperature_2m_max.slice(0,5),borderColor:"#ffe0a1",backgroundColor:"rgba(255,224,161,.14)",fill:true,tension:.38,pointRadius:3},{label:"Low",data:daily.temperature_2m_min.slice(0,5),borderColor:"#a9e1e8",backgroundColor:"transparent",tension:.38,pointRadius:3}]},options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:"#fff",boxWidth:10,font:{size:10}}}},scales:{x:{ticks:{color:"rgba(255,255,255,.8)",font:{size:9}},grid:{display:false}},y:{ticks:{color:"rgba(255,255,255,.8)",font:{size:9},callback:v=>displayTemp(v)},grid:{color:"rgba(255,255,255,.12)"}}}}});
 }
-
-function renderHourly(data) {
-  const container = $("hourlyForecast");
-  container.innerHTML = "";
-
-  const times = data.hourly.time;
-  const temps = data.hourly.temperature_2m;
-  const codes = data.hourly.weather_code;
-
-  const now = new Date();
-  let startIndex = times.findIndex(time => new Date(time) >= now);
-
-  if (startIndex < 0) startIndex = 0;
-
-  for (let i = startIndex; i < Math.min(startIndex + 12, times.length); i++) {
-    const time = new Date(times[i]).toLocaleTimeString([], {
-      hour: "numeric"
-    });
-
-    const [description, icon] = weatherInfo(codes[i]);
-
-    const item = document.createElement("div");
-    item.className = "hour-item";
-
-    item.innerHTML = `
-      <small>${time}</small>
-      <span>${icon}</span>
-      <strong>${displayTemperature(temps[i])}</strong>
-      <small>${description}</small>
-    `;
-
-    container.appendChild(item);
+async function loadWeather(lat=3.848,lon=11.502) {
+  $("home-condition").textContent="Updating forecast…";
+  try {
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=auto`;
+    const response=await fetch(url);
+    if(!response.ok) throw new Error("Weather service unavailable");
+    const data=await response.json();
+    const place = lat===3.848 && lon===11.502 ? "Yaoundé, Cameroon" : "Your current location";
+    renderWeather(data,place);
+  } catch(err) {
+    $("home-condition").textContent="Weather unavailable";
+    $("home-place").textContent="Please check your internet connection and refresh.";
+    $("forecast-list").innerHTML='<p class="muted">Forecast could not be loaded right now.</p>';
+    $("alert-title").textContent="Unable to update";
+    $("alert-copy").textContent="Please try refreshing when your connection is available.";
   }
 }
-
-/* NAVIGATION */
-
-function showPage(pageName) {
-  document.querySelectorAll(".page").forEach(page => {
-    page.classList.toggle("active", page.id === pageName);
-  });
-
-  document.querySelectorAll("[data-page]").forEach(button => {
-    button.classList.toggle("active", button.dataset.page === pageName);
-  });
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
+function addMessage(text,who) {
+  const el=document.createElement("div");el.className=`message ${who}`;el.textContent=text;
+  $("chat-messages").appendChild(el);$("chat-messages").scrollTop=$("chat-messages").scrollHeight;
 }
-
-document.querySelectorAll("[data-page]").forEach(button => {
-  button.addEventListener("click", () => {
-    showPage(button.dataset.page);
-  });
-});
-
-document.querySelectorAll("[data-open]").forEach(button => {
-  button.addEventListener("click", () => {
-    showPage(button.dataset.open);
-  });
-});
-
-/* CITY SEARCH */
-
-$("searchForm").addEventListener("submit", event => {
-  event.preventDefault();
-  loadWeather($("citySearch").value);
-});
-
-/* SAVED CITIES */
-
-document.querySelectorAll(".city-choice").forEach(button => {
-  button.addEventListener("click", () => {
-    $("citySearch").value = button.textContent.trim();
-    loadWeather(button.textContent.trim());
-    showPage("home");
-  });
-});
-
-/* TEMPERATURE UNIT */
-
-$("unitSelect").addEventListener("change", event => {
-  currentUnit = event.target.value;
-
-  if (currentWeather) {
-    renderWeather(currentWeather);
-  }
-});
-
-/* THEME */
-
-function toggleTheme() {
-  document.body.classList.toggle("light");
+function assistantReply(question) {
+  const q=question.toLowerCase();
+  if(!weather) return "I’m still waiting for the latest forecast. Please try again in a moment.";
+  const chance=Math.round(weather.daily.precipitation_probability_max[0]||0);
+  const [desc]=weatherDescription(weather.current.weather_code);
+  if(q.includes("umbrella")||q.includes("rain")) return chance>=40 ? `Rain is possible today, with a forecast probability of about ${chance}%. Carrying an umbrella could be a sensible choice.` : `The forecast shows about ${chance}% precipitation probability today. Rain looks less likely, but forecasts can change.`;
+  if(q.includes("wear")||q.includes("clothes")) return `It is currently ${displayTemp(weather.current.temperature_2m)} with ${desc.toLowerCase()} conditions. Choose comfortable clothes for the temperature and check again before leaving.`;
+  if(q.includes("temperature")||q.includes("hot")||q.includes("cold")) return `The current temperature is ${displayTemp(weather.current.temperature_2m)}, and it feels like ${displayTemp(weather.current.apparent_temperature)}.`;
+  return `Today's weather is ${desc.toLowerCase()}, around ${displayTemp(weather.current.temperature_2m)}. The rain probability is about ${chance}%. Ask me about rain, temperature or what to wear.`;
 }
-
-$("themeButton").addEventListener("click", toggleTheme);
-$("settingsTheme").addEventListener("click", toggleTheme);
-
-/* CHAT */
-
-function addMessage(message, sender) {
-  const container = $("chatMessages");
-  const bubble = document.createElement("div");
-
-  bubble.className = `message ${sender}-message`;
-  bubble.textContent = message;
-
-  container.appendChild(bubble);
-  container.scrollTop = container.scrollHeight;
+function sendChat(text) {
+  const value=text.trim();if(!value)return;
+  addMessage(value,"user");$("chat-input").value="";
+  setTimeout(()=>addMessage(assistantReply(value),"bot"),220);
 }
-
-function getWeatherReply(message) {
-  const question = message.toLowerCase();
-
-  if (question.includes("rain")) {
-    const rain = currentWeather?.daily?.precipitation_probability_max?.[0];
-
-    return rain === undefined
-      ? "Search for a city first so I can check its forecast."
-      : `The forecast shows a maximum rain probability of ${rain}% today. Check the latest forecast before going out.`;
-  }
-
-  if (question.includes("wear") || question.includes("clothes")) {
-    return "Check today's temperature and conditions. Light, comfortable clothes may be suitable on warm days. Take a raincoat or umbrella if rain is expected.";
-  }
-
-  if (question.includes("humidity")) {
-    const humidity = currentWeather?.current?.relative_humidity_2m;
-
-    return humidity === undefined
-      ? "Humidity tells you how much water vapour is in the air."
-      : `The current humidity in ${currentCity} is ${humidity}%. Humidity tells you how much water vapour is in the air.`;
-  }
-
-  if (question.includes("temperature") || question.includes("hot") || question.includes("cold")) {
-    const temp = currentWeather?.current?.temperature_2m;
-
-    return temp === undefined
-      ? "Search for a city to see its current temperature."
-      : `The current temperature in ${currentCity} is ${displayTemperature(temp)}.`;
-  }
-
-  if (question.includes("hello") || question.includes("hi")) {
-    return "Hello! Welcome to WeatherWise. What would you like to know about the weather?";
-  }
-
-  return "I can help with basic weather questions. Try asking about temperature, rain, humidity or what to wear.";
-}
-
-$("chatForm").addEventListener("submit", event => {
-  event.preventDefault();
-
-  const input = $("chatInput");
-  const message = input.value.trim();
-
-  if (!message) return;
-
-  addMessage(message, "user");
-  input.value = "";
-
-  setTimeout(() => {
-    addMessage(getWeatherReply(message), "bot");
-  }, 350);
-});
-
-/* ASSISTANT QUESTIONS */
-
-document.querySelectorAll("[data-question]").forEach(button => {
-  button.addEventListener("click", () => {
-    const question = button.dataset.question;
-
-    showPage("chat");
-    addMessage(question, "user");
-
-    setTimeout(() => {
-      addMessage(getWeatherReply(question), "bot");
-    }, 350);
-  });
-});
-
-/* OPEN CHAT */
-
-document.querySelector(".open-chat").addEventListener("click", () => {
-  showPage("chat");
-});
-
-/* START APP */
-
-loadWeather("Yaounde");
+$("chat-form").addEventListener("submit",e=>{e.preventDefault();sendChat($("chat-input").value);});
+document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>sendChat(b.dataset.prompt)));
+$("refresh-weather").addEventListener("click",()=>loadWeather());
+$("units-select").addEventListener("change",e=>{unit=e.target.value;if(weather)renderWeather(weather,$("home-place").textContent.replace("📍 ",""));});
+$("name-input").addEventListener("input",e=>{$("profile-name").textContent=e.target.value.trim()||"Sky Explorer";});
+$("save-profile").addEventListener("click",()=>{const name=$("name-input").value.trim()||"Sky Explorer";$("profile-name").textContent=name;$("save-profile").textContent="Saved ✓";setTimeout(()=>$("save-profile").textContent="Save preferences",1600);});
+$("motion-toggle").addEventListener("change",e=>document.body.classList.toggle("reduce-motion",e.target.checked));
+$("rain-toggle").addEventListener("change",e=>{if(!e.target.checked)$("alert-copy").textContent="Rain reminders are switched off in your preferences.";});
+$("brief-toggle").addEventListener("change",e=>{if(!e.target.checked)$("alert-title").textContent="Daily brief paused";});
+if(navigator.geolocation) navigator.geolocation.getCurrentPosition(pos=>loadWeather(pos.coords.latitude,pos.coords.longitude),()=>loadWeather(),{timeout:5000});
+else loadWeather();
