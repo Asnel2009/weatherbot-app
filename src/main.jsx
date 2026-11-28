@@ -1,115 +1,604 @@
 
-const $ = (id) => document.getElementById(id);
-const IMAGE_SECTIONS = {
-  home: "https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1600&q=90",
-  explore: "https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=1600&q=90",
-  assistant: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1600&q=90",
-  alerts: "https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=1600&q=90",
-  account: "https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=1600&q=90"
-};
-const screens = [...document.querySelectorAll(".screen")];
-const navItems = [...document.querySelectorAll(".nav-item")];
-let weather = null, chart = null, unit = "c";
-const codeMap = {0:["Clear sky","☀️"],1:["Mainly clear","🌤️"],2:["Partly cloudy","⛅"],3:["Overcast","☁️"],45:["Foggy","🌫️"],48:["Rime fog","🌫️"],51:["Light drizzle","🌦️"],53:["Drizzle","🌦️"],55:["Heavy drizzle","🌧️"],61:["Light rain","🌧️"],63:["Rain","🌧️"],65:["Heavy rain","🌧️"],71:["Light snow","🌨️"],73:["Snow","🌨️"],75:["Heavy snow","❄️"],80:["Rain showers","🌦️"],81:["Rain showers","🌧️"],82:["Heavy showers","⛈️"],95:["Thunderstorm","⛈️"]};
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-function showScreen(id, updateHash=true) {
-  const target = $(id);
-  if (!target) return;
-  target.scrollIntoView({behavior: document.body.classList.contains("reduce-motion") ? "auto" : "smooth"});
-  navItems.forEach(a => a.classList.toggle("selected", a.dataset.target === id));
-  if (updateHash) history.replaceState(null, "", `#${id}`);
+:root {
+  --white: #fff;
+  --glass: rgba(255, 255, 255, .16);
+  --border: rgba(255, 255, 255, .28);
 }
-navItems.forEach(a => a.addEventListener("click", e => {e.preventDefault();showScreen(a.dataset.target);}));
-const observer = new IntersectionObserver(entries => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting && entry.intersectionRatio > .55) {
-      navItems.forEach(a => a.classList.toggle("selected", a.dataset.target === entry.target.id));
-      history.replaceState(null, "", `#${entry.target.id}`);
-    }
-  });
-}, {root:$("feed"),threshold:[.55,.75]});
-screens.forEach(s => observer.observe(s));
-if (location.hash && $(location.hash.slice(1))) setTimeout(()=>showScreen(location.hash.slice(1),false),80);
 
-function displayTemp(value) { return `${Math.round(unit === "f" ? value*9/5+32 : value)}°`; }
-function weatherDescription(code) { return codeMap[code] || ["Variable conditions","🌤️"]; }
-function renderWeather(data, place) {
-  weather = data;
-  const current = data.current, daily = data.daily;
-  const [condition, icon] = weatherDescription(current.weather_code);
-  $("home-temp").textContent = displayTemp(current.temperature_2m);
-  $("home-condition").textContent = condition;
-  $("home-icon").textContent = icon;
-  $("home-place").textContent = `📍 ${place}`;
-  $("feels").textContent = displayTemp(current.apparent_temperature);
-  $("humidity").textContent = `${current.relative_humidity_2m}%`;
-  $("wind").textContent = `${Math.round(current.wind_speed_10m)} km/h`;
-  $("rain").textContent = `${Math.round(daily.precipitation_probability_max?.[0] ?? 0)}%`;
-  $("saved-place").textContent = place;
-  const max = daily.temperature_2m_max || [], min = daily.temperature_2m_min || [];
-  $("forecast-list").innerHTML = daily.time.slice(0,5).map((day,i)=>{
-    const d = new Date(`${day}T12:00:00`);
-    const label = i===0 ? "Today" : d.toLocaleDateString(undefined,{weekday:"short"});
-    const [desc,emoji] = weatherDescription(daily.weather_code[i]);
-    return `<div class="forecast-row"><span class="day">${label}</span><span class="forecast-icon" title="${desc}">${emoji}</span><span class="range">${displayTemp(max[i])} / ${displayTemp(min[i])}</span></div>`;
-  }).join("");
-  const rainy = (daily.precipitation_probability_max?.[0] || 0) >= 45;
-  $("weather-tip").textContent = rainy ? "Rain may be around today. Consider carrying an umbrella if you are heading out." : "Conditions look relatively settled. Check the forecast again before longer trips.";
-  $("alert-title").textContent = rainy ? "Rain may be possible" : `${condition} today`;
-  $("alert-copy").textContent = rainy ? `The forecast shows up to ${Math.round(daily.precipitation_probability_max[0])}% precipitation probability today.` : "No high rain probability is showing in today's forecast. Conditions can still change.";
-  drawChart(daily);
+html {
+  scroll-behavior: smooth;
 }
-function drawChart(daily) {
-  if (!window.Chart) return;
-  const labels = daily.time.slice(0,5).map((d,i)=>i===0?"Today":new Date(`${d}T12:00:00`).toLocaleDateString(undefined,{weekday:"short"}));
-  const ctx = $("weatherChart").getContext("2d");
-  if (chart) chart.destroy();
-  chart = new Chart(ctx,{type:"line",data:{labels,datasets:[{label:"High",data:daily.temperature_2m_max.slice(0,5),borderColor:"#ffe0a1",backgroundColor:"rgba(255,224,161,.14)",fill:true,tension:.38,pointRadius:3},{label:"Low",data:daily.temperature_2m_min.slice(0,5),borderColor:"#a9e1e8",backgroundColor:"transparent",tension:.38,pointRadius:3}]},options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:"#fff",boxWidth:10,font:{size:10}}}},scales:{x:{ticks:{color:"rgba(255,255,255,.8)",font:{size:9}},grid:{display:false}},y:{ticks:{color:"rgba(255,255,255,.8)",font:{size:9},callback:v=>displayTemp(v)},grid:{color:"rgba(255,255,255,.12)"}}}}});
+
+body {
+  font-family: "DM Sans", sans-serif;
+  color: var(--white);
+  background: #102c45;
+  overflow: hidden;
 }
-async function loadWeather(lat=3.848,lon=11.502) {
-  $("home-condition").textContent="Updating forecast…";
-  try {
-    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=auto`;
-    const response=await fetch(url);
-    if(!response.ok) throw new Error("Weather service unavailable");
-    const data=await response.json();
-    const place = lat===3.848 && lon===11.502 ? "Yaoundé, Cameroon" : "Your current location";
-    renderWeather(data,place);
-  } catch(err) {
-    $("home-condition").textContent="Weather unavailable";
-    $("home-place").textContent="Please check your internet connection and refresh.";
-    $("forecast-list").innerHTML='<p class="muted">Forecast could not be loaded right now.</p>';
-    $("alert-title").textContent="Unable to update";
-    $("alert-copy").textContent="Please try refreshing when your connection is available.";
+
+.feed {
+  height: 100dvh;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.feed::-webkit-scrollbar {
+  display: none;
+}
+
+.screen {
+  min-height: 100dvh;
+  height: 100dvh;
+  position: relative;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding: 25px 20px 115px;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 18, 35, .30),
+    rgba(5, 18, 35, .56)
+  );
+  pointer-events: none;
+}
+
+.screen-content {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 650px);
+  margin: 0 auto;
+}
+
+/* FIVE DIFFERENT ONLINE BACKGROUND PHOTOS */
+
+.home {
+  background-image: url("https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1600&q=90");
+}
+
+.explore {
+  background-image: url("https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=1600&q=90");
+}
+
+.assistant {
+  background-image: url("https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1600&q=90");
+}
+
+.alerts {
+  background-image: url("https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=1600&q=90");
+}
+
+.account {
+  background-image: url("https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=1600&q=90");
+}
+
+/* COMMON ELEMENTS */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 35px;
+}
+
+.brand {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+.live-label,
+.small-tag {
+  font-size: 10px;
+  letter-spacing: 1px;
+  font-weight: 800;
+}
+
+.live-label {
+  color: #b9ffda;
+}
+
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .15);
+}
+
+.small-tag {
+  padding: 9px 12px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, .17);
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  opacity: .8;
+  margin-bottom: 10px;
+}
+
+.section-heading {
+  margin: 25px 0;
+}
+
+.section-heading h1,
+.assistant-intro h1 {
+  font-size: clamp(30px, 7vw, 43px);
+  line-height: 1.08;
+  margin-bottom: 12px;
+}
+
+.section-heading > p:last-child,
+.assistant-intro > p:last-child {
+  line-height: 1.6;
+  color: rgba(255, 255, 255, .85);
+}
+
+/* HOME */
+
+.weather-main {
+  padding: 28px;
+  text-align: center;
+  position: relative;
+  margin-top: 45px;
+}
+
+.temperature {
+  font-size: clamp(75px, 20vw, 115px);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -7px;
+  margin: 12px 0;
+}
+
+.weather-main h1 {
+  font-size: 23px;
+}
+
+.weather-main > p:last-of-type {
+  margin-top: 8px;
+  opacity: .8;
+}
+
+.weather-icon {
+  font-size: 60px;
+  margin-top: 12px;
+}
+
+.weather-details {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.detail-card {
+  padding: 17px;
+}
+
+.detail-card span {
+  font-size: 23px;
+}
+
+.detail-card p {
+  font-size: 12px;
+  opacity: .8;
+  margin: 7px 0;
+}
+
+.detail-card strong {
+  font-size: 19px;
+}
+
+/* BUTTONS */
+
+.primary-button {
+  border: 0;
+  border-radius: 30px;
+  background: white;
+  color: #17364d;
+  padding: 14px 22px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.home .primary-button {
+  width: 100%;
+}
+
+/* EXPLORE */
+
+.chart-card,
+.forecast-card,
+.tip-card,
+.settings-card {
+  padding: 22px;
+  margin: 15px 0;
+}
+
+.chart-card h2,
+.forecast-card h2,
+.settings-card h2 {
+  font-size: 18px;
+  margin-bottom: 7px;
+}
+
+.chart-card > p {
+  opacity: .75;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+
+.chart-card canvas {
+  width: 100% !important;
+  max-height: 190px;
+}
+
+.forecast-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid rgba(255,255,255,.18);
+}
+
+.forecast-row:last-child {
+  border-bottom: 0;
+}
+
+.forecast-day {
+  width: 85px;
+  font-weight: 600;
+}
+
+.forecast-icon {
+  font-size: 22px;
+}
+
+.forecast-temp {
+  font-weight: 700;
+}
+
+.tip-card {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+
+.tip-card > span {
+  font-size: 32px;
+}
+
+.tip-card h3 {
+  margin-bottom: 5px;
+}
+
+.tip-card p {
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: .85;
+}
+
+/* ASSISTANT */
+
+.assistant-intro {
+  text-align: center;
+  margin: 30px 0;
+}
+
+.assistant-avatar {
+  font-size: 60px;
+  margin-bottom: 15px;
+}
+
+.chat-panel {
+  padding: 16px;
+}
+
+.chat-messages {
+  height: 230px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 5px;
+}
+
+.message {
+  max-width: 88%;
+  padding: 13px 15px;
+  border-radius: 17px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.bot-message {
+  align-self: flex-start;
+  background: rgba(255,255,255,.2);
+}
+
+.user-message {
+  align-self: flex-end;
+  background: white;
+  color: #17364d;
+}
+
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.chat-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  background: rgba(255,255,255,.15);
+  color: white;
+  outline: none;
+}
+
+.chat-input-row input::placeholder {
+  color: rgba(255,255,255,.75);
+}
+
+.chat-input-row button {
+  border: none;
+  border-radius: 50%;
+  width: 47px;
+  height: 47px;
+  font-size: 19px;
+  cursor: pointer;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 15px;
+}
+
+.suggestion {
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,.16);
+  color: white;
+  border-radius: 25px;
+  padding: 10px 13px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ALERTS */
+
+.alert-main {
+  padding: 24px;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin: 20px 0;
+}
+
+.alert-symbol {
+  font-size: 40px;
+}
+
+.alert-main h2 {
+  margin-bottom: 7px;
+}
+
+.alert-main p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 17px 0;
+  border-bottom: 1px solid rgba(255,255,255,.17);
+}
+
+.setting-row:last-child {
+  border-bottom: 0;
+}
+
+.setting-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.setting-row small {
+  font-size: 11px;
+  opacity: .75;
+}
+
+.setting-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: #b5f4d6;
+}
+
+.footnote {
+  font-size: 11px;
+  opacity: .75;
+  line-height: 1.5;
+}
+
+/* ACCOUNT */
+
+.profile-card {
+  text-align: center;
+  padding: 30px 20px;
+  margin: 25px 0;
+}
+
+.profile-avatar {
+  width: 85px;
+  height: 85px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.2);
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  margin: 0 auto 20px;
+}
+
+.profile-card h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.profile-card > p:last-child {
+  opacity: .8;
+  font-size: 13px;
+}
+
+.field-label {
+  display: block;
+  margin: 15px 0 8px;
+  font-size: 13px;
+}
+
+.profile-input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgba(255,255,255,.13);
+  color: white;
+  outline: none;
+  font-family: inherit;
+  margin-bottom: 15px;
+}
+
+.profile-input option {
+  color: #17364d;
+}
+
+.settings-card .primary-button {
+  width: 100%;
+}
+
+.about-card {
+  padding: 20px;
+  margin-top: 15px;
+}
+
+.about-card h3 {
+  margin-bottom: 10px;
+}
+
+.about-card p,
+.about-card small {
+  font-size: 13px;
+  line-height: 1.6;
+  opacity: .85;
+}
+
+/* BOTTOM NAVIGATION */
+
+.bottom-nav {
+  position: fixed;
+  z-index: 20;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  min-height: 75px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 8px 5px max(8px, env(safe-area-inset-bottom));
+  background: rgba(10, 25, 42, .83);
+  border-top: 1px solid rgba(255,255,255,.2);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.nav-item {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: rgba(255,255,255,.68);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.nav-item span {
+  font-size: 22px;
+}
+
+.nav-item small {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.nav-item.active {
+  color: white;
+}
+
+.nav-item.active span {
+  transform: scale(1.15);
+  text-shadow: 0 0 15px rgba(255,255,255,.8);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+@media (min-width: 700px) {
+  .screen {
+    padding-top: 35px;
+  }
+
+  .weather-details {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .weather-main {
+    margin-top: 60px;
   }
 }
-function addMessage(text,who) {
-  const el=document.createElement("div");el.className=`message ${who}`;el.textContent=text;
-  $("chat-messages").appendChild(el);$("chat-messages").scrollTop=$("chat-messages").scrollHeight;
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
 }
-function assistantReply(question) {
-  const q=question.toLowerCase();
-  if(!weather) return "I’m still waiting for the latest forecast. Please try again in a moment.";
-  const chance=Math.round(weather.daily.precipitation_probability_max[0]||0);
-  const [desc]=weatherDescription(weather.current.weather_code);
-  if(q.includes("umbrella")||q.includes("rain")) return chance>=40 ? `Rain is possible today, with a forecast probability of about ${chance}%. Carrying an umbrella could be a sensible choice.` : `The forecast shows about ${chance}% precipitation probability today. Rain looks less likely, but forecasts can change.`;
-  if(q.includes("wear")||q.includes("clothes")) return `It is currently ${displayTemp(weather.current.temperature_2m)} with ${desc.toLowerCase()} conditions. Choose comfortable clothes for the temperature and check again before leaving.`;
-  if(q.includes("temperature")||q.includes("hot")||q.includes("cold")) return `The current temperature is ${displayTemp(weather.current.temperature_2m)}, and it feels like ${displayTemp(weather.current.apparent_temperature)}.`;
-  return `Today's weather is ${desc.toLowerCase()}, around ${displayTemp(weather.current.temperature_2m)}. The rain probability is about ${chance}%. Ask me about rain, temperature or what to wear.`;
-}
-function sendChat(text) {
-  const value=text.trim();if(!value)return;
-  addMessage(value,"user");$("chat-input").value="";
-  setTimeout(()=>addMessage(assistantReply(value),"bot"),220);
-}
-$("chat-form").addEventListener("submit",e=>{e.preventDefault();sendChat($("chat-input").value);});
-document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>sendChat(b.dataset.prompt)));
-$("refresh-weather").addEventListener("click",()=>loadWeather());
-$("units-select").addEventListener("change",e=>{unit=e.target.value;if(weather)renderWeather(weather,$("home-place").textContent.replace("📍 ",""));});
-$("name-input").addEventListener("input",e=>{$("profile-name").textContent=e.target.value.trim()||"Sky Explorer";});
-$("save-profile").addEventListener("click",()=>{const name=$("name-input").value.trim()||"Sky Explorer";$("profile-name").textContent=name;$("save-profile").textContent="Saved ✓";setTimeout(()=>$("save-profile").textContent="Save preferences",1600);});
-$("motion-toggle").addEventListener("change",e=>document.body.classList.toggle("reduce-motion",e.target.checked));
-$("rain-toggle").addEventListener("change",e=>{if(!e.target.checked)$("alert-copy").textContent="Rain reminders are switched off in your preferences.";});
-$("brief-toggle").addEventListener("change",e=>{if(!e.target.checked)$("alert-title").textContent="Daily brief paused";});
-if(navigator.geolocation) navigator.geolocation.getCurrentPosition(pos=>loadWeather(pos.coords.latitude,pos.coords.longitude),()=>loadWeather(),{timeout:5000});
-else loadWeather();
