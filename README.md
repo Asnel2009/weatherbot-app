@@ -1,4 +1,4 @@
-# WeatherBot Global
+# WeatherBot Global-My worldwide weather application
 
 A starter weather web app built with React and Vite. It includes city search and live current weather using the public Open-Meteo APIs.
 
