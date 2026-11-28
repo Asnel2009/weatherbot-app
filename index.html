@@ -4,9 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WeatherWise | Your Weather Companion</title>
+  <title>WeatherWise</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -34,16 +33,15 @@
 
     <div class="profile-mini">
       <div class="avatar">W</div>
-      <div>
-        <strong>WeatherWise</strong>
-        <small>Guest account</small>
-      </div>
+      <div><strong>WeatherWise</strong><small>Guest account</small></div>
     </div>
   </aside>
 
   <main class="main-area">
+
     <header class="topbar">
       <div class="mobile-brand">🌤️ WeatherWise</div>
+
       <div class="top-tabs">
         <button class="top-tab active" data-page="home">For You</button>
         <button class="top-tab" data-page="map">Map</button>
@@ -52,16 +50,17 @@
         <button class="top-tab" data-page="assistant">Assistant</button>
         <button class="top-tab" data-page="chat">Chat</button>
       </div>
+
       <div class="top-actions">
         <form id="searchForm" class="search-box">
           <span>⌕</span>
           <input id="citySearch" type="search" placeholder="Search a city...">
         </form>
-        <button id="themeButton" class="theme-button" aria-label="Toggle theme">☾</button>
+        <button id="themeButton" class="theme-button">☾</button>
       </div>
     </header>
 
-    <!-- HOME PAGE -->
+    <!-- HOME -->
     <section class="page active" id="home">
       <div class="hero weather-card">
         <div class="hero-content">
@@ -73,22 +72,23 @@
           <h2 id="weatherDescription">Mostly Sunny</h2>
           <p class="hero-stats">
             Feels like <span id="feelsLike">28°C</span>
-            <span>•</span> Humidity: <span id="humidity">72%</span>
-            <span>•</span> Wind: <span id="wind">12 km/h</span>
+            • Humidity: <span id="humidity">72%</span>
+            • Wind: <span id="wind">12 km/h</span>
           </p>
           <div class="day-message">💡 Have a wonderful day!</div>
         </div>
-        <div class="updated">↻ Weather information from Open-Meteo</div>
+        <div class="updated">Weather information from Open-Meteo</div>
       </div>
 
       <div class="dashboard-grid">
-        <article class="glass-card map-preview clickable-card" data-open="map">
+
+        <article class="glass-card clickable-card" data-open="map">
           <div class="card-heading"><h3>📍 Weather Map</h3><span>›</span></div>
           <div class="map-art"><div class="map-pin">📍</div></div>
           <p>Explore weather around you</p>
         </article>
 
-        <article class="glass-card forecast-preview clickable-card" data-open="forecast">
+        <article class="glass-card clickable-card" data-open="forecast">
           <div class="card-heading"><h3>▦ 5-Day Forecast</h3><span>›</span></div>
           <div id="miniForecast" class="mini-forecast">
             <div><b>Mon</b><span>☀️</span><strong>28°/20°</strong></div>
@@ -99,15 +99,15 @@
           </div>
         </article>
 
-        <article class="glass-card details-preview clickable-card" data-open="details">
+        <article class="glass-card clickable-card" data-open="details">
           <div class="card-heading"><h3>☷ Weather Details</h3><span>›</span></div>
-          <div class="detail-row"><span>☀️ Sunrise</span><strong id="sunrise">06:15 AM</strong></div>
-          <div class="detail-row"><span>🌇 Sunset</span><strong id="sunset">06:20 PM</strong></div>
-          <div class="detail-row"><span>💧 Rain Chance</span><strong id="rainChance">20%</strong></div>
-          <div class="detail-row"><span>🌡️ Temperature</span><strong id="tempRange">20° / 28°C</strong></div>
+          <div class="detail-row"><span>☀️ Sunrise</span><strong id="sunrise">--</strong></div>
+          <div class="detail-row"><span>🌇 Sunset</span><strong id="sunset">--</strong></div>
+          <div class="detail-row"><span>💧 Rain Chance</span><strong id="rainChance">--</strong></div>
+          <div class="detail-row"><span>🌡️ Temperature</span><strong id="tempRange">--</strong></div>
         </article>
 
-        <article class="glass-card assistant-preview clickable-card" data-open="assistant">
+        <article class="glass-card clickable-card" data-open="assistant">
           <div class="card-heading"><h3>🤖 Weather Assistant</h3><span>›</span></div>
           <div class="assistant-content">
             <div class="robot">🤖</div>
@@ -120,13 +120,13 @@
           </div>
         </article>
 
-        <article class="glass-card chat-preview clickable-card" data-open="chat">
+        <article class="glass-card clickable-card" data-open="chat">
           <div class="card-heading"><h3>▤ Chat with WeatherWise</h3><span>›</span></div>
           <p class="chat-greeting">🤖 Hello! How can I help you today?</p>
           <button class="open-chat">Open conversation →</button>
         </article>
 
-        <article class="glass-card alerts-preview clickable-card" data-open="alerts">
+        <article class="glass-card clickable-card" data-open="alerts">
           <div class="card-heading"><h3>🔔 Alerts & Saved Cities</h3><span>›</span></div>
           <div class="alert-banner">⚠️ No severe weather alerts</div>
           <p>Your saved cities:</p>
@@ -137,7 +137,7 @@
           </div>
         </article>
 
-        <article class="glass-card news-preview clickable-card" data-open="news">
+        <article class="glass-card clickable-card" data-open="news">
           <div class="card-heading"><h3>▣ News & Lifestyle</h3><span>›</span></div>
           <div class="news-content">
             <div class="news-picture">🌧️</div>
@@ -145,28 +145,35 @@
           </div>
         </article>
 
-        <article class="glass-card account-preview clickable-card" data-open="settings">
+        <article class="glass-card clickable-card" data-open="settings">
           <div class="card-heading"><h3>⚙ Account & Settings</h3><span>›</span></div>
           <div class="account-content">
             <div class="avatar large">W</div>
             <div><strong>Guest Account</strong><p>Customize your experience.</p></div>
           </div>
         </article>
+
       </div>
     </section>
 
-    <!-- MAP PAGE -->
+    <!-- MAP -->
     <section class="page" id="map">
-      <div class="page-heading"><p>EXPLORE</p><h1>Weather Map</h1><span>Discover weather conditions around the world.</span></div>
-      <div class="glass-card large-map">
-        <div class="map-art large-map-art"><div class="map-pin">📍</div><div class="map-label">Your selected location</div></div>
+      <div class="page-heading">
+        <p>EXPLORE</p><h1>Weather Map</h1>
+        <span>Discover weather conditions around the world.</span>
+      </div>
+      <div class="glass-card">
+        <div class="map-art large-map-art"><div class="map-pin">📍</div></div>
         <p class="muted">This is a visual map preview, not live weather radar.</p>
       </div>
     </section>
 
-    <!-- FORECAST PAGE -->
+    <!-- FORECAST -->
     <section class="page" id="forecast">
-      <div class="page-heading"><p>PLAN AHEAD</p><h1>Weather Forecast</h1><span>Check the weather for the coming days.</span></div>
+      <div class="page-heading">
+        <p>PLAN AHEAD</p><h1>Weather Forecast</h1>
+        <span>Check the weather for the coming days.</span>
+      </div>
       <div class="glass-card">
         <h2>5-Day Forecast</h2>
         <div id="fullForecast" class="full-forecast"></div>
@@ -177,22 +184,28 @@
       </div>
     </section>
 
-    <!-- DETAILS PAGE -->
+    <!-- DETAILS -->
     <section class="page" id="details">
-      <div class="page-heading"><p>WEATHER INFORMATION</p><h1>Weather Details</h1><span>More information about your local weather.</span></div>
+      <div class="page-heading">
+        <p>WEATHER INFORMATION</p><h1>Weather Details</h1>
+        <span>More information about your local weather.</span>
+      </div>
       <div class="stats-grid">
-        <div class="glass-card stat-card"><span>💧</span><p>Humidity</p><h2 id="detailHumidity">72%</h2></div>
-        <div class="glass-card stat-card"><span>💨</span><p>Wind Speed</p><h2 id="detailWind">12 km/h</h2></div>
-        <div class="glass-card stat-card"><span>🌡️</span><p>Feels Like</p><h2 id="detailFeels">28°C</h2></div>
-        <div class="glass-card stat-card"><span>🌧️</span><p>Rain Chance</p><h2 id="detailRain">20%</h2></div>
-        <div class="glass-card stat-card"><span>☀️</span><p>Sunrise</p><h2 id="detailSunrise">06:15 AM</h2></div>
-        <div class="glass-card stat-card"><span>🌇</span><p>Sunset</p><h2 id="detailSunset">06:20 PM</h2></div>
+        <div class="glass-card stat-card"><span>💧</span><p>Humidity</p><h2 id="detailHumidity">--</h2></div>
+        <div class="glass-card stat-card"><span>💨</span><p>Wind Speed</p><h2 id="detailWind">--</h2></div>
+        <div class="glass-card stat-card"><span>🌡️</span><p>Feels Like</p><h2 id="detailFeels">--</h2></div>
+        <div class="glass-card stat-card"><span>🌧️</span><p>Rain Chance</p><h2 id="detailRain">--</h2></div>
+        <div class="glass-card stat-card"><span>☀️</span><p>Sunrise</p><h2 id="detailSunrise">--</h2></div>
+        <div class="glass-card stat-card"><span>🌇</span><p>Sunset</p><h2 id="detailSunset">--</h2></div>
       </div>
     </section>
 
-    <!-- ASSISTANT PAGE -->
+    <!-- ASSISTANT -->
     <section class="page" id="assistant">
-      <div class="page-heading"><p>YOUR WEATHER HELPER</p><h1>Weather Assistant 🤖</h1><span>Ask simple questions about the weather.</span></div>
+      <div class="page-heading">
+        <p>YOUR WEATHER HELPER</p><h1>Weather Assistant 🤖</h1>
+        <span>Ask simple questions about the weather.</span>
+      </div>
       <div class="glass-card assistant-page-card">
         <div class="robot big-robot">🤖</div>
         <h2>Hello! I'm WeatherWise.</h2>
@@ -206,9 +219,12 @@
       </div>
     </section>
 
-    <!-- CHAT PAGE -->
+    <!-- CHAT -->
     <section class="page" id="chat">
-      <div class="page-heading"><p>LET'S TALK</p><h1>Chat with WeatherWise</h1><span>Your friendly weather conversation.</span></div>
+      <div class="page-heading">
+        <p>LET'S TALK</p><h1>Chat with WeatherWise</h1>
+        <span>Your friendly weather conversation.</span>
+      </div>
       <div class="glass-card chat-window">
         <div id="chatMessages" class="chat-messages">
           <div class="message bot-message">🤖 Hello! Ask me about weather, forecasts or what to wear.</div>
@@ -221,9 +237,12 @@
       </div>
     </section>
 
-    <!-- ALERTS PAGE -->
+    <!-- ALERTS -->
     <section class="page" id="alerts">
-      <div class="page-heading"><p>STAY INFORMED</p><h1>Alerts & Saved Cities</h1><span>Keep an eye on the places you care about.</span></div>
+      <div class="page-heading">
+        <p>STAY INFORMED</p><h1>Alerts & Saved Cities</h1>
+        <span>Keep an eye on the places you care about.</span>
+      </div>
       <div class="glass-card">
         <h2>Weather Alerts</h2>
         <div class="alert-banner">⚠️ No severe weather alerts are displayed in this demo.</div>
@@ -238,25 +257,52 @@
       </div>
     </section>
 
-    <!-- NEWS PAGE -->
+    <!-- NEWS -->
     <section class="page" id="news">
-      <div class="page-heading"><p>WEATHER STORIES</p><h1>News & Lifestyle</h1><span>Helpful ideas for everyday weather.</span></div>
+      <div class="page-heading">
+        <p>WEATHER STORIES</p><h1>News & Lifestyle</h1>
+        <span>Helpful ideas for everyday weather.</span>
+      </div>
       <div class="news-grid">
-        <article class="glass-card news-article"><div class="article-art rain-art">🌧️</div><h2>Preparing for rainy days</h2><p>Carry an umbrella, check the forecast before travelling, and keep important items dry.</p></article>
-        <article class="glass-card news-article"><div class="article-art sun-art">☀️</div><h2>Sunny day tips</h2><p>Stay comfortable outdoors, drink water regularly, and take breaks in the shade.</p></article>
-        <article class="glass-card news-article"><div class="article-art cloud-art">☁️</div><h2>Understanding clouds</h2><p>Clouds can give useful clues about changing weather conditions.</p></article>
+        <article class="glass-card news-article">
+          <div class="article-art rain-art">🌧️</div>
+          <h2>Preparing for rainy days</h2>
+          <p>Carry an umbrella, check the forecast before travelling, and keep important items dry.</p>
+        </article>
+        <article class="glass-card news-article">
+          <div class="article-art sun-art">☀️</div>
+          <h2>Sunny day tips</h2>
+          <p>Stay comfortable outdoors, drink water regularly, and take breaks in the shade.</p>
+        </article>
+        <article class="glass-card news-article">
+          <div class="article-art cloud-art">☁️</div>
+          <h2>Understanding clouds</h2>
+          <p>Clouds can give useful clues about changing weather conditions.</p>
+        </article>
       </div>
     </section>
 
-    <!-- SETTINGS PAGE -->
+    <!-- SETTINGS -->
     <section class="page" id="settings">
-      <div class="page-heading"><p>PERSONALIZE</p><h1>Account & Settings</h1><span>Manage your WeatherWise experience.</span></div>
+      <div class="page-heading">
+        <p>PERSONALIZE</p><h1>Account & Settings</h1>
+        <span>Manage your WeatherWise experience.</span>
+      </div>
       <div class="glass-card settings-card">
-        <div class="account-content"><div class="avatar large">W</div><div><h2>Guest Account</h2><p class="muted">You are currently browsing as a guest.</p></div></div>
+        <div class="account-content">
+          <div class="avatar large">W</div>
+          <div><h2>Guest Account</h2><p class="muted">You are currently browsing as a guest.</p></div>
+        </div>
         <hr>
         <label for="unitSelect">Temperature unit</label>
-        <select id="unitSelect"><option value="celsius">Celsius (°C)</option><option value="fahrenheit">Fahrenheit (°F)</option></select>
-        <div class="setting-row"><span>Dark appearance</span><button id="settingsTheme" class="secondary-button">Toggle theme</button></div>
+        <select id="unitSelect">
+          <option value="celsius">Celsius (°C)</option>
+          <option value="fahrenheit">Fahrenheit (°F)</option>
+        </select>
+        <div class="setting-row">
+          <span>Dark appearance</span>
+          <button id="settingsTheme" class="secondary-button">Toggle theme</button>
+        </div>
       </div>
     </section>
 
