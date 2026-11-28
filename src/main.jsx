@@ -1,604 +1,367 @@
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+const feed = document.querySelector(".feed");
+const screens = document.querySelectorAll(".screen");
+const navItems = document.querySelectorAll(".nav-item");
+
+let weatherData = null;
+let chart = null;
+let temperatureUnit = "celsius";
+
+const weatherDescriptions = {
+  0: ["Clear sky", "☀️"],
+  1: ["Mainly clear", "🌤️"],
+  2: ["Partly cloudy", "⛅"],
+  3: ["Overcast", "☁️"],
+  45: ["Foggy", "🌫️"],
+  48: ["Foggy", "🌫️"],
+  51: ["Light drizzle", "🌦️"],
+  53: ["Drizzle", "🌦️"],
+  55: ["Heavy drizzle", "🌧️"],
+  61: ["Light rain", "🌧️"],
+  63: ["Rain", "🌧️"],
+  65: ["Heavy rain", "🌧️"],
+  71: ["Light snow", "🌨️"],
+  73: ["Snow", "🌨️"],
+  75: ["Heavy snow", "❄️"],
+  80: ["Rain showers", "🌦️"],
+  81: ["Rain showers", "🌧️"],
+  82: ["Heavy showers", "⛈️"],
+  95: ["Thunderstorm", "⛈️"],
+  96: ["Thunderstorm", "⛈️"],
+  99: ["Strong thunderstorm", "⛈️"]
+};
+
+function convertTemperature(value) {
+  if (value === null || value === undefined) return "--";
+  return temperatureUnit === "fahrenheit"
+    ? Math.round((value * 9 / 5) + 32)
+    : Math.round(value);
 }
 
-:root {
-  --white: #fff;
-  --glass: rgba(255, 255, 255, .16);
-  --border: rgba(255, 255, 255, .28);
+function temperatureLabel(value) {
+  return `${convertTemperature(value)}°${temperatureUnit === "celsius" ? "C" : "F"}`;
 }
 
-html {
-  scroll-behavior: smooth;
+function weatherInfo(code) {
+  return weatherDescriptions[code] || ["Variable weather", "🌤️"];
 }
 
-body {
-  font-family: "DM Sans", sans-serif;
-  color: var(--white);
-  background: #102c45;
-  overflow: hidden;
+/* NAVIGATION */
+
+navItems.forEach(button => {
+  button.addEventListener("click", () => {
+    const target = document.getElementById(button.dataset.target);
+    target.scrollIntoView({ behavior: "smooth" });
+  });
+});
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navItems.forEach(item => {
+        item.classList.toggle(
+          "active",
+          item.dataset.target === entry.target.id
+        );
+      });
+    }
+  });
+}, {
+  root: feed,
+  threshold: 0.6
+});
+
+screens.forEach(screen => observer.observe(screen));
+
+/* WEATHER */
+
+async function loadWeather(latitude, longitude, locationName) {
+  const url = new URL("https://api.open-meteo.com/v1/forecast");
+
+  url.search = new URLSearchParams({
+    latitude,
+    longitude,
+    current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m",
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max",
+    timezone: "auto",
+    forecast_days: "5"
+  });
+
+  document.getElementById("location").textContent = locationName;
+  document.getElementById("condition").textContent = "Loading...";
+
+  try {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("Weather service unavailable");
+    }
+
+    weatherData = await response.json();
+    renderWeather();
+  } catch (error) {
+    document.getElementById("condition").textContent =
+      "Weather unavailable";
+    document.getElementById("description").textContent =
+      "Please check your internet connection and try again.";
+    document.getElementById("alertSummary").textContent =
+      "Weather information could not be loaded.";
+    console.error(error);
+  }
 }
 
-.feed {
-  height: 100dvh;
-  overflow-y: auto;
-  scroll-snap-type: y mandatory;
-  scrollbar-width: none;
+function renderWeather() {
+  if (!weatherData) return;
+
+  const current = weatherData.current;
+  const daily = weatherData.daily;
+  const [condition, icon] = weatherInfo(current.weather_code);
+
+  document.getElementById("temperature").textContent =
+    temperatureLabel(current.temperature_2m);
+
+  document.getElementById("condition").textContent = condition;
+  document.getElementById("description").textContent =
+    `Updated weather conditions for ${weatherData.timezone.replaceAll("_", " ")}`;
+
+  document.getElementById("weatherIcon").textContent = icon;
+  document.getElementById("humidity").textContent =
+    `${current.relative_humidity_2m}%`;
+
+  document.getElementById("wind").textContent =
+    `${Math.round(current.wind_speed_10m)} km/h`;
+
+  document.getElementById("feels").textContent =
+    temperatureLabel(current.apparent_temperature);
+
+  document.getElementById("uv").textContent =
+    daily.uv_index_max?.[0] ?? "--";
+
+  document.getElementById("alertSummary").textContent =
+    `${condition}. Current temperature: ${temperatureLabel(current.temperature_2m)}. Rain probability today: ${daily.precipitation_probability_max?.[0] ?? "--"}%.`;
+
+  const tip = current.precipitation > 0
+    ? "Rain is currently being reported. Consider carrying an umbrella."
+    : current.temperature_2m >= 30
+      ? "It is warm today. Stay hydrated and take breaks in the shade."
+      : "Check the forecast before heading out and enjoy your day.";
+
+  document.getElementById("weatherTip").textContent = tip;
+
+  renderForecast();
+  renderChart();
 }
 
-.feed::-webkit-scrollbar {
-  display: none;
+function renderForecast() {
+  const daily = weatherData.daily;
+  const container = document.getElementById("forecastList");
+
+  container.innerHTML = "";
+
+  daily.time.forEach((date, index) => {
+    const [condition, icon] = weatherInfo(daily.weather_code[index]);
+
+    const row = document.createElement("div");
+    row.className = "forecast-row";
+
+    const day = new Date(date + "T12:00:00").toLocaleDateString(
+      undefined,
+      { weekday: "short" }
+    );
+
+    const label = document.createElement("span");
+    label.className = "forecast-day";
+    label.textContent = index === 0 ? "Today" : day;
+
+    const weather = document.createElement("span");
+    weather.className = "forecast-icon";
+    weather.textContent = icon;
+    weather.title = condition;
+
+    const temperatures = document.createElement("strong");
+    temperatures.className = "forecast-temp";
+    temperatures.textContent =
+      `${temperatureLabel(daily.temperature_2m_max[index])} / ${temperatureLabel(daily.temperature_2m_min[index])}`;
+
+    row.append(label, weather, temperatures);
+    container.appendChild(row);
+  });
 }
 
-.screen {
-  min-height: 100dvh;
-  height: 100dvh;
-  position: relative;
-  overflow-y: auto;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-  padding: 25px 20px 115px;
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-}
+function renderChart() {
+  const daily = weatherData.daily;
+  const canvas = document.getElementById("weatherChart");
 
-.screen::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(5, 18, 35, .30),
-    rgba(5, 18, 35, .56)
+  const labels = daily.time.map(date =>
+    new Date(date + "T12:00:00").toLocaleDateString(
+      undefined,
+      { weekday: "short" }
+    )
   );
-  pointer-events: none;
-}
-
-.screen-content {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 650px);
-  margin: 0 auto;
-}
-
-/* FIVE DIFFERENT ONLINE BACKGROUND PHOTOS */
-
-.home {
-  background-image: url("https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1600&q=90");
-}
-
-.explore {
-  background-image: url("https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=1600&q=90");
-}
-
-.assistant {
-  background-image: url("https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1600&q=90");
-}
-
-.alerts {
-  background-image: url("https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=1600&q=90");
-}
-
-.account {
-  background-image: url("https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=1600&q=90");
-}
-
-/* COMMON ELEMENTS */
-
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 35px;
-}
-
-.brand {
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -.5px;
-}
-
-.live-label,
-.small-tag {
-  font-size: 10px;
-  letter-spacing: 1px;
-  font-weight: 800;
-}
-
-.live-label {
-  color: #b9ffda;
-}
-
-.glass {
-  background: var(--glass);
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 12px 35px rgba(0, 0, 0, .15);
-}
-
-.small-tag {
-  padding: 9px 12px;
-  border-radius: 30px;
-  background: rgba(255, 255, 255, .17);
-}
-
-.eyebrow {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  opacity: .8;
-  margin-bottom: 10px;
-}
-
-.section-heading {
-  margin: 25px 0;
-}
-
-.section-heading h1,
-.assistant-intro h1 {
-  font-size: clamp(30px, 7vw, 43px);
-  line-height: 1.08;
-  margin-bottom: 12px;
-}
-
-.section-heading > p:last-child,
-.assistant-intro > p:last-child {
-  line-height: 1.6;
-  color: rgba(255, 255, 255, .85);
-}
-
-/* HOME */
-
-.weather-main {
-  padding: 28px;
-  text-align: center;
-  position: relative;
-  margin-top: 45px;
-}
-
-.temperature {
-  font-size: clamp(75px, 20vw, 115px);
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -7px;
-  margin: 12px 0;
-}
-
-.weather-main h1 {
-  font-size: 23px;
-}
-
-.weather-main > p:last-of-type {
-  margin-top: 8px;
-  opacity: .8;
-}
-
-.weather-icon {
-  font-size: 60px;
-  margin-top: 12px;
-}
-
-.weather-details {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin: 18px 0;
-}
-
-.detail-card {
-  padding: 17px;
-}
-
-.detail-card span {
-  font-size: 23px;
-}
-
-.detail-card p {
-  font-size: 12px;
-  opacity: .8;
-  margin: 7px 0;
-}
-
-.detail-card strong {
-  font-size: 19px;
-}
-
-/* BUTTONS */
-
-.primary-button {
-  border: 0;
-  border-radius: 30px;
-  background: white;
-  color: #17364d;
-  padding: 14px 22px;
-  font-weight: 800;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.home .primary-button {
-  width: 100%;
-}
 
-/* EXPLORE */
-
-.chart-card,
-.forecast-card,
-.tip-card,
-.settings-card {
-  padding: 22px;
-  margin: 15px 0;
-}
-
-.chart-card h2,
-.forecast-card h2,
-.settings-card h2 {
-  font-size: 18px;
-  margin-bottom: 7px;
-}
-
-.chart-card > p {
-  opacity: .75;
-  font-size: 13px;
-  margin-bottom: 15px;
-}
-
-.chart-card canvas {
-  width: 100% !important;
-  max-height: 190px;
-}
-
-.forecast-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 13px 0;
-  border-bottom: 1px solid rgba(255,255,255,.18);
-}
-
-.forecast-row:last-child {
-  border-bottom: 0;
-}
-
-.forecast-day {
-  width: 85px;
-  font-weight: 600;
-}
-
-.forecast-icon {
-  font-size: 22px;
-}
-
-.forecast-temp {
-  font-weight: 700;
-}
-
-.tip-card {
-  display: flex;
-  gap: 15px;
-  align-items: center;
-}
-
-.tip-card > span {
-  font-size: 32px;
-}
-
-.tip-card h3 {
-  margin-bottom: 5px;
-}
-
-.tip-card p {
-  font-size: 13px;
-  line-height: 1.5;
-  opacity: .85;
-}
-
-/* ASSISTANT */
-
-.assistant-intro {
-  text-align: center;
-  margin: 30px 0;
-}
-
-.assistant-avatar {
-  font-size: 60px;
-  margin-bottom: 15px;
-}
+  if (chart) chart.destroy();
+
+  chart = new Chart(canvas, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Maximum temperature",
+          data: daily.temperature_2m_max.map(convertTemperature),
+          borderColor: "#ffe28a",
+          backgroundColor: "rgba(255,226,138,.15)",
+          fill: true,
+          tension: .4
+        },
+        {
+          label: "Minimum temperature",
+          data: daily.temperature_2m_min.map(convertTemperature),
+          borderColor: "#a9e7ff",
+          backgroundColor: "rgba(169,231,255,.1)",
+          fill: false,
+          tension: .4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          labels: { color: "#ffffff" }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: "#ffffff" },
+          grid: { color: "rgba(255,255,255,.1)" }
+        },
+        y: {
+          ticks: {
+            color: "#ffffff",
+            callback: value =>
+              `${value}°${temperatureUnit === "celsius" ? "C" : "F"}`
+          },
+          grid: { color: "rgba(255,255,255,.1)" }
+        }
+      }
+    }
+  });
+}
+
+/* LOCATION */
+
+function startWeather() {
+  if ("geolocation" in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        loadWeather(
+          position.coords.latitude,
+          position.coords.longitude,
+          "Your current location"
+        );
+      },
+      () => {
+        loadWeather(3.848, 11.502, "Yaounde, Cameroon");
+      },
+      { timeout: 8000 }
+    );
+  } else {
+    loadWeather(3.848, 11.502, "Yaounde, Cameroon");
+  }
+}
+
+document.getElementById("refreshWeather").addEventListener("click", startWeather);
+
+/* CHAT DEMO */
+
+const chatMessages = document.getElementById("chatMessages");
+const chatInput = document.getElementById("chatInput");
+
+function addMessage(message, type) {
+  const bubble = document.createElement("div");
+  bubble.className = `message ${type}-message`;
+  bubble.textContent = message;
+  chatMessages.appendChild(bubble);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function assistantReply(question) {
+  const text = question.toLowerCase();
+
+  if (!weatherData) {
+    return "Please wait while I load the latest weather information.";
+  }
+
+  const current = weatherData.current;
+  const condition = weatherInfo(current.weather_code)[0];
+
+  if (text.includes("rain")) {
+    const chance = weatherData.daily.precipitation_probability_max?.[0];
+    return `The current condition is ${condition}. Today's maximum rain probability is ${chance ?? "not available"}%.`;
+  }
 
-.chat-panel {
-  padding: 16px;
-}
-
-.chat-messages {
-  height: 230px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 5px;
-}
-
-.message {
-  max-width: 88%;
-  padding: 13px 15px;
-  border-radius: 17px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.bot-message {
-  align-self: flex-start;
-  background: rgba(255,255,255,.2);
-}
-
-.user-message {
-  align-self: flex-end;
-  background: white;
-  color: #17364d;
-}
-
-.chat-input-row {
-  display: flex;
-  gap: 8px;
-  margin-top: 15px;
-}
-
-.chat-input-row input {
-  flex: 1;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 30px;
-  background: rgba(255,255,255,.15);
-  color: white;
-  outline: none;
-}
-
-.chat-input-row input::placeholder {
-  color: rgba(255,255,255,.75);
-}
+  if (text.includes("wear") || text.includes("clothes")) {
+    if (current.temperature_2m >= 28) {
+      return "It is warm. Light, comfortable clothing may be suitable.";
+    }
+    if (current.temperature_2m <= 18) {
+      return "It is cool. Consider taking a light jacket.";
+    }
+    return "The temperature is moderate. Comfortable everyday clothing should work.";
+  }
 
-.chat-input-row button {
-  border: none;
-  border-radius: 50%;
-  width: 47px;
-  height: 47px;
-  font-size: 19px;
-  cursor: pointer;
-}
-
-.suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin-top: 15px;
-}
-
-.suggestion {
-  border: 1px solid var(--border);
-  background: rgba(255,255,255,.16);
-  color: white;
-  border-radius: 25px;
-  padding: 10px 13px;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-/* ALERTS */
-
-.alert-main {
-  padding: 24px;
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  margin: 20px 0;
-}
+  if (text.includes("temperature") || text.includes("hot") || text.includes("cold")) {
+    return `The current temperature is ${temperatureLabel(current.temperature_2m)}, and it feels like ${temperatureLabel(current.apparent_temperature)}.`;
+  }
 
-.alert-symbol {
-  font-size: 40px;
-}
-
-.alert-main h2 {
-  margin-bottom: 7px;
-}
+  if (text.includes("weather") || text.includes("today")) {
+    return `Today's weather is ${condition}, with a temperature of ${temperatureLabel(current.temperature_2m)} and wind speed of ${Math.round(current.wind_speed_10m)} km/h.`;
+  }
 
-.alert-main p {
-  font-size: 13px;
-  line-height: 1.5;
+  return "I can help with today's weather, temperature, rain chances, and clothing suggestions. What would you like to know?";
 }
 
-.setting-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  padding: 17px 0;
-  border-bottom: 1px solid rgba(255,255,255,.17);
-}
+function sendChat() {
+  const question = chatInput.value.trim();
+  if (!question) return;
 
-.setting-row:last-child {
-  border-bottom: 0;
-}
+  addMessage(question, "user");
+  chatInput.value = "";
 
-.setting-row span {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  setTimeout(() => {
+    addMessage(assistantReply(question), "bot");
+  }, 400);
 }
 
-.setting-row small {
-  font-size: 11px;
-  opacity: .75;
-}
+document.getElementById("sendMessage").addEventListener("click", sendChat);
 
-.setting-row input {
-  width: 20px;
-  height: 20px;
-  accent-color: #b5f4d6;
-}
+chatInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") sendChat();
+});
 
-.footnote {
-  font-size: 11px;
-  opacity: .75;
-  line-height: 1.5;
-}
+document.querySelectorAll(".suggestion").forEach(button => {
+  button.addEventListener("click", () => {
+    chatInput.value = button.dataset.question;
+    sendChat();
+  });
+});
 
 /* ACCOUNT */
 
-.profile-card {
-  text-align: center;
-  padding: 30px 20px;
-  margin: 25px 0;
-}
+const nameInput = document.getElementById("userName");
+const profileHeading = document.getElementById("profileHeading");
 
-.profile-avatar {
-  width: 85px;
-  height: 85px;
-  border-radius: 50%;
-  background: rgba(255,255,255,.2);
-  display: grid;
-  place-items: center;
-  font-size: 40px;
-  margin: 0 auto 20px;
-}
+document.getElementById("saveProfile").addEventListener("click", () => {
+  const name = nameInput.value.trim();
+  profileHeading.textContent = name || "Your profile";
+});
 
-.profile-card h1 {
-  font-size: 28px;
-  margin-bottom: 8px;
-}
+document.getElementById("unitSelect").addEventListener("change", event => {
+  temperatureUnit = event.target.value;
+  renderWeather();
+});
 
-.profile-card > p:last-child {
-  opacity: .8;
-  font-size: 13px;
-}
+/* START */
 
-.field-label {
-  display: block;
-  margin: 15px 0 8px;
-  font-size: 13px;
-}
-
-.profile-input {
-  width: 100%;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: rgba(255,255,255,.13);
-  color: white;
-  outline: none;
-  font-family: inherit;
-  margin-bottom: 15px;
-}
-
-.profile-input option {
-  color: #17364d;
-}
-
-.settings-card .primary-button {
-  width: 100%;
-}
-
-.about-card {
-  padding: 20px;
-  margin-top: 15px;
-}
-
-.about-card h3 {
-  margin-bottom: 10px;
-}
-
-.about-card p,
-.about-card small {
-  font-size: 13px;
-  line-height: 1.6;
-  opacity: .85;
-}
-
-/* BOTTOM NAVIGATION */
-
-.bottom-nav {
-  position: fixed;
-  z-index: 20;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  min-height: 75px;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  padding: 8px 5px max(8px, env(safe-area-inset-bottom));
-  background: rgba(10, 25, 42, .83);
-  border-top: 1px solid rgba(255,255,255,.2);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-
-.nav-item {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  color: rgba(255,255,255,.68);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.nav-item span {
-  font-size: 22px;
-}
-
-.nav-item small {
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.nav-item.active {
-  color: white;
-}
-
-.nav-item.active span {
-  transform: scale(1.15);
-  text-shadow: 0 0 15px rgba(255,255,255,.8);
-}
-
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 3px;
-}
-
-@media (min-width: 700px) {
-  .screen {
-    padding-top: 35px;
-  }
-
-  .weather-details {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  .weather-main {
-    margin-top: 60px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-  }
-}
+startWeather();
