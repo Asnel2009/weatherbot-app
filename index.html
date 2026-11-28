@@ -1,251 +1,178 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#102c45" />
-  <title>WeatherWise</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="main.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WeatherWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-  <main class="feed">
 
-    <!-- HOME -->
-    <section class="screen home" id="home">
-      <div class="screen-content">
-        <header class="topbar">
-          <div class="brand">☀️ WeatherWise</div>
-          <span class="live-label">● LIVE WEATHER</span>
-        </header>
+<main id="app">
 
-        <div class="weather-main glass">
-          <p class="eyebrow" id="location">Your location</p>
-          <div class="temperature" id="temperature">--°</div>
-          <h1 id="condition">Loading weather...</h1>
-          <p id="description">Your daily weather overview</p>
-          <div class="weather-icon" id="weatherIcon">🌤️</div>
-        </div>
+  <!-- 1. HOME -->
+  <section class="screen bg-home" id="home" data-title="Home">
+    <div class="content">
+      <header class="topbar">
+        <div><p class="muted" id="h-date">—</p><h2 id="h-city">Locating…</h2></div>
+        <button class="icon-btn" id="btn-refresh" title="Refresh">⟳</button>
+      </header>
 
-        <div class="weather-details">
-          <article class="glass detail-card">
-            <span>💧</span>
-            <p>Humidity</p>
-            <strong id="humidity">--%</strong>
-          </article>
-          <article class="glass detail-card">
-            <span>💨</span>
-            <p>Wind speed</p>
-            <strong id="wind">-- km/h</strong>
-          </article>
-          <article class="glass detail-card">
-            <span>🌡️</span>
-            <p>Feels like</p>
-            <strong id="feels">--°</strong>
-          </article>
-          <article class="glass detail-card">
-            <span>☀️</span>
-            <p>UV index</p>
-            <strong id="uv">--</strong>
-          </article>
-        </div>
-
-        <button class="primary-button" id="refreshWeather">↻ Refresh weather</button>
+      <div class="hero glass">
+        <div class="hero-icon" id="h-icon">⛅</div>
+        <div class="hero-temp" id="h-temp">--°</div>
+        <div class="hero-cond" id="h-cond">Loading weather…</div>
+        <div class="muted" id="h-hl">H: -- · L: --</div>
       </div>
-    </section>
 
-    <!-- EXPLORE -->
-    <section class="screen explore" id="explore">
-      <div class="screen-content">
-        <header class="topbar">
-          <div class="brand">🌍 Explore</div>
-          <span class="glass small-tag">FORECAST</span>
-        </header>
+      <div class="grid">
+        <div class="glass stat"><span>🌡️</span><small>Feels like</small><b id="h-feels">--</b></div>
+        <div class="glass stat"><span>💧</span><small>Humidity</small><b id="h-hum">--</b></div>
+        <div class="glass stat"><span>💨</span><small>Wind</small><b id="h-wind">--</b></div>
+        <div class="glass stat"><span>👁️</span><small>Visibility</small><b id="h-vis">--</b></div>
+        <div class="glass stat"><span>🌅</span><small>Sunrise</small><b id="h-rise">--</b></div>
+        <div class="glass stat"><span>🌇</span><small>Sunset</small><b id="h-set">--</b></div>
+      </div>
 
-        <div class="section-heading">
-          <p class="eyebrow">PLAN YOUR DAYS</p>
-          <h1>Explore the weather</h1>
-          <p>Discover what the coming days have in store.</p>
-        </div>
+      <div class="glass card">
+        <h3>✨ Highlights</h3>
+        <ul class="highlights" id="h-highlights"></ul>
+      </div>
+    </div>
+  </section>
 
-        <div class="glass chart-card">
-          <h2>Temperature trend</h2>
-          <p>Upcoming daily forecast</p>
-          <canvas id="weatherChart"></canvas>
-        </div>
+  <!-- 2. EXPLORE -->
+  <section class="screen bg-explore" id="explore" data-title="Explore">
+    <div class="content">
+      <header class="topbar"><div><p class="muted">Forecasts &amp; charts</p><h2>Explore</h2></div></header>
 
-        <div class="glass forecast-card">
-          <h2>5-day forecast</h2>
-          <div id="forecastList">
-            <p>Loading forecast...</p>
+      <div class="glass card">
+        <h3>Hourly forecast</h3>
+        <div class="hscroll" id="e-hourly"></div>
+      </div>
+
+      <div class="glass card">
+        <div class="row-between">
+          <h3>Charts</h3>
+          <div class="tabs" id="chart-tabs">
+            <button class="tab active" data-chart="temp">Temperature</button>
+            <button class="tab" data-chart="rain">Rainfall</button>
           </div>
         </div>
-
-        <div class="glass tip-card">
-          <span>🌿</span>
-          <div>
-            <h3>Weather tip</h3>
-            <p id="weatherTip">Check the forecast before planning outdoor activities.</p>
-          </div>
-        </div>
+        <div class="chart-box"><canvas id="chart"></canvas></div>
+        <p class="muted small" id="chart-note">Next 24 hours</p>
       </div>
-    </section>
 
-    <!-- ASSISTANT -->
-    <section class="screen assistant" id="assistant">
-      <div class="screen-content">
-        <header class="topbar">
-          <div class="brand">✨ Weather Assistant</div>
-          <span class="glass small-tag">AI-STYLE DEMO</span>
-        </header>
-
-        <div class="assistant-intro">
-          <div class="assistant-avatar">☁️</div>
-          <p class="eyebrow">YOUR WEATHER COMPANION</p>
-          <h1>What would you like to know?</h1>
-          <p>Ask a question about weather and daily planning.</p>
-        </div>
-
-        <div class="glass chat-panel">
-          <div class="chat-messages" id="chatMessages">
-            <div class="message bot-message">
-              Hello! I'm your WeatherWise assistant. Ask me about today's weather, rain, or what to wear.
-            </div>
-          </div>
-
-          <div class="chat-input-row">
-            <input id="chatInput" type="text" placeholder="Ask about the weather..." />
-            <button id="sendMessage" aria-label="Send message">➤</button>
-          </div>
-        </div>
-
-        <div class="suggestions">
-          <button class="suggestion" data-question="Will it rain today?">🌧️ Rain today?</button>
-          <button class="suggestion" data-question="What should I wear?">👕 What should I wear?</button>
-          <button class="suggestion" data-question="Tell me about the weather">☀️ Weather summary</button>
-        </div>
+      <div class="glass card">
+        <h3>5-day forecast</h3>
+        <div id="e-daily"></div>
       </div>
-    </section>
 
-    <!-- ALERTS -->
-    <section class="screen alerts" id="alerts">
-      <div class="screen-content">
-        <header class="topbar">
-          <div class="brand">⛈️ Weather Alerts</div>
-          <span class="glass small-tag">STAY INFORMED</span>
-        </header>
-
-        <div class="section-heading">
-          <p class="eyebrow">WEATHER NOTIFICATIONS</p>
-          <h1>Stay one step ahead.</h1>
-          <p>Review weather information and choose your alert preferences.</p>
-        </div>
-
-        <div class="glass alert-main">
-          <span class="alert-symbol">🌦️</span>
-          <div>
-            <h2>Today's weather</h2>
-            <p id="alertSummary">Loading your latest weather information...</p>
-          </div>
-        </div>
-
-        <div class="glass settings-card">
-          <h2>Alert preferences</h2>
-
-          <label class="setting-row">
-            <span>
-              <strong>Rain alerts</strong>
-              <small>Get notified about rainy conditions</small>
-            </span>
-            <input type="checkbox" id="rainAlerts" checked>
-          </label>
-
-          <label class="setting-row">
-            <span>
-              <strong>Storm alerts</strong>
-              <small>Stay aware of stormy weather</small>
-            </span>
-            <input type="checkbox" id="stormAlerts" checked>
-          </label>
-
-          <label class="setting-row">
-            <span>
-              <strong>Daily forecast</strong>
-              <small>Review your daily weather summary</small>
-            </span>
-            <input type="checkbox" id="dailyAlerts">
-          </label>
-        </div>
-
-        <p class="footnote">These are demo preferences. They do not send push notifications.</p>
+      <div class="glass card">
+        <h3>💡 Lifestyle tips</h3>
+        <ul class="highlights" id="e-tips"></ul>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- ACCOUNT -->
-    <section class="screen account" id="account">
-      <div class="screen-content">
-        <header class="topbar">
-          <div class="brand">🌿 My Account</div>
-          <span class="glass small-tag">PROFILE</span>
-        </header>
-
-        <div class="profile-card glass">
-          <div class="profile-avatar">👤</div>
-          <p class="eyebrow">WELCOME TO WEATHERWISE</p>
-          <h1 id="profileHeading">Your profile</h1>
-          <p>Make your weather experience yours.</p>
-        </div>
-
-        <div class="glass settings-card">
-          <h2>Personal information</h2>
-          <label class="field-label" for="userName">Your name</label>
-          <input class="profile-input" id="userName" type="text" placeholder="Enter your name">
-          <button class="primary-button" id="saveProfile">Save profile</button>
-        </div>
-
-        <div class="glass settings-card">
-          <h2>App preferences</h2>
-          <label class="field-label" for="unitSelect">Temperature unit</label>
-          <select class="profile-input" id="unitSelect">
-            <option value="celsius">Celsius (°C)</option>
-            <option value="fahrenheit">Fahrenheit (°F)</option>
-          </select>
-        </div>
-
-        <div class="glass about-card">
-          <h3>About WeatherWise</h3>
-          <p>Your everyday companion for understanding the weather and planning ahead.</p>
-          <small>Weather data provided by Open-Meteo.</small>
-        </div>
+  <!-- 3. ASSISTANT -->
+  <section class="screen bg-assistant" id="assistant" data-title="Assistant">
+    <div class="content chat-wrap">
+      <header class="topbar"><div><p class="muted">Demo assistant · answers from your weather data</p><h2>Assistant</h2></div></header>
+      <div class="glass chat" id="chat-log"></div>
+      <div class="chips" id="chips">
+        <button>What's the weather now?</button>
+        <button>Will it rain today?</button>
+        <button>What should I wear?</button>
+        <button>Tomorrow's forecast</button>
+        <button>Sunset time</button>
       </div>
-    </section>
-  </main>
+      <form class="glass chat-input" id="chat-form" autocomplete="off">
+        <input id="chat-text" type="text" placeholder="Ask about the weather…" aria-label="Message">
+        <button type="submit" aria-label="Send">➤</button>
+      </form>
+    </div>
+  </section>
 
-  <!-- FIXED BOTTOM NAVIGATION -->
-  <nav class="bottom-nav">
-    <button class="nav-item active" data-target="home">
-      <span>⌂</span><small>Home</small>
-    </button>
-    <button class="nav-item" data-target="explore">
-      <span>🌍</span><small>Explore</small>
-    </button>
-    <button class="nav-item" data-target="assistant">
-      <span>✦</span><small>Assistant</small>
-    </button>
-    <button class="nav-item" data-target="alerts">
-      <span>♧</span><small>Alerts</small>
-    </button>
-    <button class="nav-item" data-target="account">
-      <span>☻</span><small>Account</small>
-    </button>
-  </nav>
+  <!-- 4. ALERTS -->
+  <section class="screen bg-alerts" id="alerts" data-title="Alerts">
+    <div class="content">
+      <header class="topbar"><div><p class="muted">Warnings &amp; notifications</p><h2>Alerts</h2></div></header>
+
+      <div class="glass card">
+        <h3>Active alerts</h3>
+        <div id="a-list"></div>
+      </div>
+
+      <div class="glass card">
+        <h3>Notification preferences</h3>
+        <label class="switch-row"><span>🌧️ Rain alerts</span><input type="checkbox" id="n-rain" checked></label>
+        <label class="switch-row"><span>⛈️ Storm alerts</span><input type="checkbox" id="n-storm" checked></label>
+        <label class="switch-row"><span>🔥 Extreme heat</span><input type="checkbox" id="n-heat" checked></label>
+        <label class="switch-row"><span>🥶 Extreme cold</span><input type="checkbox" id="n-cold"></label>
+        <button class="btn" id="btn-notif">Send a test notification</button>
+        <p class="muted small">Demo: alerts are computed from the forecast while the app is open. Real background push notifications need a server and are not included.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. ACCOUNT -->
+  <section class="screen bg-account" id="account" data-title="Account">
+    <div class="content">
+      <header class="topbar"><div><p class="muted">Profile &amp; settings</p><h2>Account</h2></div></header>
+
+      <div class="glass card profile">
+        <div class="avatar" id="p-avatar">W</div>
+        <div class="grow">
+          <h3 id="p-name">Weather Fan</h3>
+          <p class="muted small" id="p-email">you@example.com</p>
+        </div>
+        <button class="btn small-btn" id="btn-edit">Edit</button>
+      </div>
+
+      <form class="glass card hidden" id="edit-form">
+        <h3>Edit profile</h3>
+        <input id="f-name" placeholder="Name">
+        <input id="f-email" type="email" placeholder="Email">
+        <div class="row-between"><button type="button" class="btn ghost" id="btn-cancel">Cancel</button><button class="btn" type="submit">Save</button></div>
+      </form>
+
+      <div class="glass card">
+        <h3>Preferences</h3>
+        <div class="switch-row"><span>Temperature unit</span>
+          <div class="tabs" id="unit-tabs"><button class="tab active" data-unit="celsius">°C</button><button class="tab" data-unit="fahrenheit">°F</button></div>
+        </div>
+        <div class="switch-row"><span>Wind unit</span>
+          <div class="tabs" id="wind-tabs"><button class="tab active" data-wind="kmh">km/h</button><button class="tab" data-wind="mph">mph</button></div>
+        </div>
+        <label class="switch-row"><span>Use my GPS location</span><input type="checkbox" id="s-gps" checked></label>
+      </div>
+
+      <div class="glass card">
+        <h3>Location</h3>
+        <form class="search" id="city-form">
+          <input id="city-input" placeholder="Search a city (e.g. Douala)">
+          <button class="btn small-btn" type="submit">Go</button>
+        </form>
+        <p class="muted small" id="city-msg"></p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav id="nav" aria-label="Main">
+  <button data-target="home" class="active"><i>🏠</i><span>Home</span></button>
+  <button data-target="explore"><i>🧭</i><span>Explore</span></button>
+  <button data-target="assistant"><i>💬</i><span>Assistant</span></button>
+  <button data-target="alerts"><i>🔔</i><span>Alerts</span></button>
+  <button data-target="account"><i>👤</i><span>Account</span></button>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="main.js"></script>
 </body>
 </html>
